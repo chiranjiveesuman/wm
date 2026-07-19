@@ -1,0 +1,17 @@
+:80 {
+    @api {
+        path /api/*
+        path /docs/*
+        path /openapi.json
+    }
+    reverse_proxy @api backend:8000
+
+    @ws {
+        path /ws/*
+    }
+    reverse_proxy @ws backend:8000 {
+        flush_interval -1
+    }
+
+    reverse_proxy frontend:3000
+}

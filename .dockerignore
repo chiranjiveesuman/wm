@@ -1,0 +1,12 @@
+node_modules
+.next
+venv
+__pycache__
+*.pyc
+.git
+.env
+.env.local
+docs
+README.md
+plan.md
+architecture.md
