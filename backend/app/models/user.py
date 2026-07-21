@@ -19,6 +19,7 @@ class User(Base):
     plan_id = Column(Integer, ForeignKey("plans.id"), nullable=True)
     plan_expiry = Column(DateTime, nullable=True)
     api_key = Column(String(255), nullable=True, unique=True)
+    department_id = Column(Integer, ForeignKey("departments.id"), nullable=True, index=True)
     whatsapp_business_id = Column(String(255), nullable=True)
     whatsapp_phone_number_id = Column(String(255), nullable=True)
     whatsapp_access_token = Column(String(500), nullable=True)
@@ -37,6 +38,7 @@ class User(Base):
 
     plan = relationship("Plan", back_populates="users", lazy="joined")
     tenant = relationship("Tenant", back_populates="users", lazy="joined")
+    department = relationship("Department", lazy="joined")
     contacts = relationship("Contact", back_populates="user", cascade="all, delete-orphan")
     chats = relationship("Chat", back_populates="user", cascade="all, delete-orphan", foreign_keys="Chat.user_id")
     assigned_chats = relationship("Chat", back_populates="agent", cascade="all, delete-orphan", foreign_keys="Chat.agent_id")

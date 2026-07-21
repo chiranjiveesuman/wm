@@ -8,6 +8,7 @@ class Contact(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    tenant_id = Column(Integer, ForeignKey("tenants.id"), nullable=True, index=True)
     name = Column(String(255), nullable=True)
     phone = Column(String(50), nullable=False)
     email = Column(String(255), nullable=True)

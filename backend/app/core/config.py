@@ -42,6 +42,14 @@ class Settings(BaseSettings):
     CELERY_RESULT_BACKEND: str = "redis://localhost:6379/2"
     CELERY_TASK_ALWAYS_EAGER: bool = False
 
+    # File storage
+    APP_URL: str = "http://localhost:8000"
+    MINIO_ENDPOINT: Optional[str] = None
+    MINIO_ACCESS_KEY: Optional[str] = None
+    MINIO_SECRET_KEY: Optional[str] = None
+    MINIO_BUCKET: Optional[str] = "uploads"
+    MINIO_SECURE: bool = True
+
     class Config:
         env_file = ".env"
 

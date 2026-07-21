@@ -5,6 +5,8 @@ from typing import List, Optional
 from datetime import datetime, timedelta, timezone
 from app.core.database import get_db
 from app.core.security import get_current_user
+from app.models.department import Department
+from app.core.redis import get_redis
 from app.models.user import User
 from app.models.contact import Contact
 from app.models.chat import Chat, Message
@@ -153,10 +155,17 @@ def update_chat_status(chat_id: int, status: str, current_user: User = Depends(g
     return {"message": "Chat status updated"}
 
 # === Flows ===
-@router.get("/flows", response_model=List[FlowResponse])
-def list_flows(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    flows = db.query(Flow).filter(Flow.user_id == current_user.id).order_by(Flow.created_at.desc()).all()
-    return flows
+@router.get("/flows")
+def list_flows(
+    page: int = 1,
+    limit: int = 20,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    query = db.query(Flow).filter(Flow.user_id == current_user.id)
+    total = query.count()
+    items = query.order_by(Flow.created_at.desc()).offset((page - 1) * limit).limit(limit).all()
+    return {"items": [FlowResponse.model_validate(f) for f in items], "total": total, "page": page, "limit": limit}
 
 @router.post("/flows", response_model=FlowResponse)
 def create_flow(data: FlowCreate, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
@@ -189,9 +198,17 @@ def toggle_flow(flow_id: int, current_user: User = Depends(get_current_user), db
     return {"is_active": flow.is_active}
 
 # === Templates ===
-@router.get("/templates", response_model=List[TemplateResponse])
-def list_templates(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    return db.query(Template).filter(Template.user_id == current_user.id).order_by(Template.created_at.desc()).all()
+@router.get("/templates")
+def list_templates(
+    page: int = 1,
+    limit: int = 20,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    query = db.query(Template).filter(Template.user_id == current_user.id)
+    total = query.count()
+    items = query.order_by(Template.created_at.desc()).offset((page - 1) * limit).limit(limit).all()
+    return {"items": [TemplateResponse.model_validate(t) for t in items], "total": total, "page": page, "limit": limit}
 
 @router.post("/templates", response_model=TemplateResponse)
 def create_template(data: TemplateCreate, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
@@ -215,9 +232,17 @@ def delete_template(template_id: int, current_user: User = Depends(get_current_u
     return {"message": "Template deleted"}
 
 # === Campaigns ===
-@router.get("/campaigns", response_model=List[CampaignResponse])
-def list_campaigns(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    return db.query(Campaign).filter(Campaign.user_id == current_user.id).order_by(Campaign.created_at.desc()).all()
+@router.get("/campaigns")
+def list_campaigns(
+    page: int = 1,
+    limit: int = 20,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    query = db.query(Campaign).filter(Campaign.user_id == current_user.id)
+    total = query.count()
+    items = query.order_by(Campaign.created_at.desc()).offset((page - 1) * limit).limit(limit).all()
+    return {"items": [CampaignResponse.model_validate(c) for c in items], "total": total, "page": page, "limit": limit}
 
 @router.post("/campaigns", response_model=CampaignResponse)
 def create_campaign(data: CampaignCreate, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
@@ -252,9 +277,17 @@ def send_campaign(campaign_id: int, current_user: User = Depends(get_current_use
     return {"message": "Campaign queued", "campaign_id": campaign_id}
 
 # === Webhooks ===
-@router.get("/webhooks", response_model=List[WebhookResponse])
-def list_webhooks(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    return db.query(Webhook).filter(Webhook.user_id == current_user.id).all()
+@router.get("/webhooks")
+def list_webhooks(
+    page: int = 1,
+    limit: int = 20,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    query = db.query(Webhook).filter(Webhook.user_id == current_user.id)
+    total = query.count()
+    items = query.order_by(Webhook.created_at.desc()).offset((page - 1) * limit).limit(limit).all()
+    return {"items": [WebhookResponse.model_validate(w) for w in items], "total": total, "page": page, "limit": limit}
 
 @router.post("/webhooks", response_model=WebhookResponse)
 def create_webhook(data: WebhookCreate, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
@@ -287,9 +320,17 @@ def delete_webhook(webhook_id: int, current_user: User = Depends(get_current_use
     return {"message": "Webhook deleted"}
 
 # === Broadcasts ===
-@router.get("/broadcasts", response_model=List[BroadcastResponse])
-def list_broadcasts(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    return db.query(Broadcast).filter(Broadcast.user_id == current_user.id).order_by(Broadcast.created_at.desc()).all()
+@router.get("/broadcasts")
+def list_broadcasts(
+    page: int = 1,
+    limit: int = 20,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    query = db.query(Broadcast).filter(Broadcast.user_id == current_user.id)
+    total = query.count()
+    items = query.order_by(Broadcast.created_at.desc()).offset((page - 1) * limit).limit(limit).all()
+    return {"items": [BroadcastResponse.model_validate(b) for b in items], "total": total, "page": page, "limit": limit}
 
 @router.post("/broadcasts", response_model=BroadcastResponse)
 def create_broadcast(data: BroadcastCreate, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
@@ -431,3 +472,48 @@ def overview_analytics(current_user: User = Depends(get_current_user), db: Sessi
         "messages_this_month": messages_month,
         "new_chats_today": new_chats_today,
     }
+
+
+@router.post("/presence")
+def update_presence(current_user: User = Depends(get_current_user)):
+    try:
+        r = get_redis()
+        r.setex(f"presence:user:{current_user.id}", 60, "online")
+    except Exception:
+        pass
+    return {"status": "online"}
+
+
+@router.get("/presence/{user_id}")
+def get_user_presence(user_id: int, db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(404, "User not found")
+    try:
+        r = get_redis()
+        is_online = r.get(f"presence:user:{user_id}") is not None
+    except Exception:
+        is_online = False
+    return {"user_id": user_id, "is_online": is_online, "name": user.name}
+
+
+@router.get("/online-users")
+def list_online_users(db: Session = Depends(get_db)):
+    try:
+        r = get_redis()
+        keys = r.scan_iter(match="presence:user:*")
+        online_ids = [int(k.decode().split(":")[2]) for k in keys]
+    except Exception:
+        online_ids = []
+    if not online_ids:
+        return {"items": []}
+    users = db.query(User).filter(User.id.in_(online_ids)).all()
+    return {
+        "items": [{"id": u.id, "name": u.name, "email": u.email, "role": u.role} for u in users]
+    }
+
+
+@router.get("/departments")
+def list_departments(db: Session = Depends(get_db)):
+    depts = db.query(Department).filter(Department.is_active == True).order_by(Department.name).all()
+    return {"items": [{"id": d.id, "name": d.name, "description": d.description} for d in depts]}

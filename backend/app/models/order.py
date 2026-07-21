@@ -8,6 +8,7 @@ class Order(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    tenant_id = Column(Integer, ForeignKey("tenants.id"), nullable=True, index=True)
     plan_id = Column(Integer, ForeignKey("plans.id"), nullable=True, index=True)
     amount = Column(Float, nullable=False)
     currency = Column(String(10), default="USD")
@@ -27,6 +28,7 @@ class Webhook(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    tenant_id = Column(Integer, ForeignKey("tenants.id"), nullable=True, index=True)
     name = Column(String(255), nullable=False)
     url = Column(String(500), nullable=False)
     events = Column(JSON, nullable=True, default=list)

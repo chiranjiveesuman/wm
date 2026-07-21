@@ -8,6 +8,7 @@ class Broadcast(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    tenant_id = Column(Integer, ForeignKey("tenants.id"), nullable=True, index=True)
     name = Column(String(255), nullable=False)
     message_content = Column(Text, nullable=True)
     template_id = Column(Integer, ForeignKey("templates.id"), nullable=True, index=True)

@@ -6,5 +6,7 @@ venv_new/
 .env
 *.xlsx
 ~$*.xlsx
+.~lock.*
 node_modules/
 .next/
+

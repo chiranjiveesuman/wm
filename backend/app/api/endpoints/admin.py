@@ -84,9 +84,12 @@ def get_user(user_id: int, db: Session = Depends(get_db)):
         raise HTTPException(404, "User not found")
     return UserResponse.model_validate(user)
 
-@router.get("/plans", response_model=List[PlanResponse])
-def list_plans(db: Session = Depends(get_db)):
-    return db.query(Plan).order_by(Plan.price).all()
+@router.get("/plans")
+def list_plans(page: int = 1, limit: int = 20, db: Session = Depends(get_db)):
+    query = db.query(Plan)
+    total = query.count()
+    items = query.order_by(Plan.price).offset((page - 1) * limit).limit(limit).all()
+    return {"items": [PlanResponse.model_validate(p) for p in items], "total": total, "page": page, "limit": limit}
 
 @router.post("/plans", response_model=PlanResponse)
 def create_plan(data: PlanCreate, db: Session = Depends(get_db)):

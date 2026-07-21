@@ -13,7 +13,7 @@ from app.models.plan import Plan
 from app.models.setting import SiteSetting
 from app.models.tenant import Tenant
 from app.models.broadcast import Broadcast  # noqa: F401
-from app.api.endpoints import auth, admin, user, agent, whatsapp, public, payments
+from app.api.endpoints import auth, admin, user, agent, whatsapp, public, payments, tenants, departments, permissions, partners, uploads
 from datetime import datetime, timedelta, timezone
 from jose import jwt, JWTError
 
@@ -88,6 +88,11 @@ app.include_router(agent.router)
 app.include_router(whatsapp.router)
 app.include_router(public.router)
 app.include_router(payments.router)
+app.include_router(tenants.router)
+app.include_router(departments.router)
+app.include_router(permissions.router)
+app.include_router(partners.router)
+app.include_router(uploads.router)
 
 
 def seed_database():

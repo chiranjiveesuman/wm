@@ -44,6 +44,9 @@ class UserUpdate(BaseModel):
     phone: Optional[str] = None
     avatar: Optional[str] = None
     settings: Optional[dict] = None
+    role: Optional[str] = None
+    department_id: Optional[int] = None
+    is_active: Optional[bool] = None
 
 class PlanCreate(BaseModel):
     name: str
@@ -220,6 +223,118 @@ class BroadcastResponse(BroadcastCreate):
     total_recipients: int
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+class PaginatedResponse(BaseModel):
+    items: list
+    total: int
+    page: int
+    limit: int
+
+class ErrorDetail(BaseModel):
+    detail: str
+    code: Optional[str] = None
+    field: Optional[str] = None
+
+class TenantCreate(BaseModel):
+    name: str
+    slug: str
+    domain: Optional[str] = None
+    plan_id: Optional[int] = None
+    settings: Optional[dict] = None
+    branding: Optional[dict] = None
+
+class TenantResponse(TenantCreate):
+    id: int
+    is_active: bool
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+class DepartmentCreate(BaseModel):
+    name: str
+    description: Optional[str] = None
+
+class DepartmentResponse(DepartmentCreate):
+    id: int
+    is_active: bool
+    created_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+class PermissionGroupCreate(BaseModel):
+    name: str
+    description: Optional[str] = None
+    parent_id: Optional[int] = None
+    sort_order: int = 0
+
+class PermissionGroupResponse(PermissionGroupCreate):
+    id: int
+    created_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+class PermissionCreate(BaseModel):
+    codename: str
+    name: str
+    description: Optional[str] = None
+    group_id: Optional[int] = None
+
+class PermissionResponse(PermissionCreate):
+    id: int
+    created_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+class RolePermissionCreate(BaseModel):
+    role: str
+    permission_codename: str
+
+class PartnerCreate(BaseModel):
+    name: str
+    company: Optional[str] = None
+    email: str
+    phone: Optional[str] = None
+    commission_rate: float = 0.0
+
+class PartnerResponse(PartnerCreate):
+    id: int
+    api_key: Optional[str] = None
+    is_active: bool
+    created_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+class UserSessionResponse(BaseModel):
+    id: int
+    user_id: int
+    device_name: Optional[str] = None
+    device_type: Optional[str] = None
+    ip_address: Optional[str] = None
+    is_active: bool
+    last_activity_at: Optional[datetime] = None
+    created_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+class LoginHistoryResponse(BaseModel):
+    id: int
+    user_id: int
+    ip_address: Optional[str] = None
+    user_agent: Optional[str] = None
+    device_name: Optional[str] = None
+    success: bool
+    failure_reason: Optional[str] = None
+    created_at: Optional[datetime] = None
 
     class Config:
         from_attributes = True

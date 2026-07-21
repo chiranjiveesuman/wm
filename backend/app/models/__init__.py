@@ -8,6 +8,10 @@ from app.models.template import Template, Campaign
 from app.models.order import Order, Webhook
 from app.models.setting import SiteSetting, LandingPageContent, ContactMessage
 from app.models.broadcast import Broadcast
+from app.models.permission import Permission, PermissionGroup, RolePermission
+from app.models.department import Department
+from app.models.session import UserSession, LoginHistory
+from app.models.partner import Partner
 
 __all__ = [
     "Tenant",
@@ -25,4 +29,11 @@ __all__ = [
     "LandingPageContent",
     "ContactMessage",
     "Broadcast",
+    "Permission",
+    "PermissionGroup",
+    "RolePermission",
+    "Department",
+    "UserSession",
+    "LoginHistory",
+    "Partner",
 ]

@@ -8,6 +8,7 @@ class Chat(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    tenant_id = Column(Integer, ForeignKey("tenants.id"), nullable=True, index=True)
     contact_id = Column(Integer, ForeignKey("contacts.id"), nullable=False, index=True)
     agent_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
     status = Column(String(50), default="active")  # active, resolved, pending
@@ -28,6 +29,7 @@ class Message(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     chat_id = Column(Integer, ForeignKey("chats.id"), nullable=False, index=True)
+    tenant_id = Column(Integer, ForeignKey("tenants.id"), nullable=True, index=True)
     sender_type = Column(String(50), default="contact")  # contact, user, agent, system
     sender_id = Column(Integer, nullable=True)
     content = Column(Text, nullable=True)

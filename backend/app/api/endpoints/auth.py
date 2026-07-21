@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from pydantic import BaseModel, EmailStr, Field
 from typing import Optional
 from app.core.database import get_db
+from app.core.config import settings
 from app.core.security import (
     get_password_hash, verify_password, create_access_token, decode_token,
     get_current_user, require_role
@@ -13,14 +14,17 @@ from app.core.otp import generate_otp, store_otp, verify_otp
 from app.core.totp import generate_totp_secret, verify_totp, provisioning_uri, qr_code_data_url
 from app.core.events import publish_typed, EventType
 from app.models.user import User
+from app.models.session import UserSession, LoginHistory
 from app.schemas.schemas import (
-    LoginRequest, RegisterRequest, Token, UserResponse, UserUpdate
+    LoginRequest, RegisterRequest, Token, UserResponse, UserUpdate,
+    UserSessionResponse, LoginHistoryResponse
 )
 from app.services.email import (
     send_verification_email, send_password_reset_email, send_welcome_email, send_invite_email
 )
 from datetime import datetime, timedelta, timezone
 import secrets
+import uuid
 
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
 
@@ -78,16 +82,31 @@ def _issue_verification(user: User) -> tuple[str, str]:
     return token, otp
 
 
+def _record_login(user: User, request: Request, db: Session, success: bool, reason: str = None):
+    ip = request.client.host if request.client else None
+    ua = request.headers.get("user-agent")
+    history = LoginHistory(
+        user_id=user.id, ip_address=ip, user_agent=ua,
+        device_name=request.headers.get("x-device-name"),
+        success=success, failure_reason=reason,
+    )
+    db.add(history)
+    db.commit()
+
+
 @router.post("/login")
 @rate_limit(max_attempts=5, window_seconds=60)
 def login(request: LoginRequest, request_obj: Request, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.email == request.email).first()
     if not user or not verify_password(request.password, user.password):
+        _record_login(user or User(email=request.email), request_obj, db, False, "Invalid credentials")
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
     if not user.is_active:
+        _record_login(user, request_obj, db, False, "Account disabled")
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account is disabled")
 
     if user.is_2fa_enabled and user.totp_secret:
+        _record_login(user, request_obj, db, True, "2FA pending")
         temp = create_access_token(
             data={"sub": str(user.id), "type": "2fa_pending"},
             expires_delta=timedelta(minutes=5),
@@ -98,7 +117,25 @@ def login(request: LoginRequest, request_obj: Request, db: Session = Depends(get
             "message": "Enter the 6-digit code from your authenticator app",
         }
 
-    return _token_for_user(user)
+    _record_login(user, request_obj, db, True)
+    token = _token_for_user(user)
+    jti = str(uuid.uuid4())
+    session = UserSession(
+        user_id=user.id, token_jti=jti,
+        device_name=request_obj.headers.get("x-device-name"),
+        device_type=request_obj.headers.get("x-device-type"),
+        ip_address=request_obj.client.host if request_obj.client else None,
+        user_agent=request_obj.headers.get("user-agent"),
+        expired_at=datetime.now(timezone.utc) + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
+    )
+    db.add(session)
+    db.commit()
+    token.access_token = create_access_token(data={"sub": str(user.id), "role": user.role, "jti": jti})
+    if user.tenant_id is not None:
+        token.access_token = create_access_token(
+            data={"sub": str(user.id), "role": user.role, "jti": jti, "tenant_id": user.tenant_id}
+        )
+    return token
 
 
 @router.post("/2fa/verify-login", response_model=Token)
@@ -393,3 +430,54 @@ def accept_invite(request: AcceptInviteRequest, request_obj: Request, db: Sessio
     db.commit()
     db.refresh(user)
     return _token_for_user(user)
+
+
+@router.post("/logout")
+def logout(request: Request, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    from jose import jwt, JWTError
+    auth = request.headers.get("Authorization", "")
+    if auth.startswith("Bearer "):
+        try:
+            payload = jwt.decode(auth[7:], settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+            jti = payload.get("jti")
+            if jti:
+                session = db.query(UserSession).filter(UserSession.token_jti == jti).first()
+                if session:
+                    session.is_active = False
+                    db.commit()
+        except (JWTError, Exception):
+            pass
+    return {"message": "Logged out successfully"}
+
+
+@router.get("/sessions", response_model=list[UserSessionResponse])
+def list_sessions(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    sessions = db.query(UserSession).filter(
+        UserSession.user_id == current_user.id
+    ).order_by(UserSession.last_activity_at.desc()).all()
+    return [UserSessionResponse.model_validate(s) for s in sessions]
+
+
+@router.delete("/sessions/{session_id}")
+def revoke_session(session_id: int, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    session = db.query(UserSession).filter(
+        UserSession.id == session_id, UserSession.user_id == current_user.id
+    ).first()
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found")
+    session.is_active = False
+    db.commit()
+    return {"message": "Session revoked"}
+
+
+@router.get("/login-history", response_model=list[LoginHistoryResponse])
+def login_history(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    page: int = 1,
+    limit: int = 20,
+):
+    query = db.query(LoginHistory).filter(LoginHistory.user_id == current_user.id)
+    total = query.count()
+    items = query.order_by(LoginHistory.created_at.desc()).offset((page - 1) * limit).limit(limit).all()
+    return {"items": [LoginHistoryResponse.model_validate(h) for h in items], "total": total, "page": page, "limit": limit}
