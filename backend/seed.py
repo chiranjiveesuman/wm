@@ -4,7 +4,7 @@ from app.core.security import get_password_hash
 from app.models.user import User
 from app.models.plan import Plan
 from app.models.setting import SiteSetting
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 def seed():
     Base.metadata.create_all(bind=engine)
@@ -36,20 +36,17 @@ def seed():
         name="Admin", email="admin@admin.com",
         password=get_password_hash("Password@123"),
         role="admin", is_active=True, is_verified=True,
-        api_key="admin-api-key-whatscrm"
     )
     user = User(
         name="User", email="user@user.com",
         password=get_password_hash("password"),
         role="user", is_active=True, is_verified=True, plan_id=plans[2].id,
-        plan_expiry=datetime.utcnow() + timedelta(days=365),
-        api_key="user-api-key-whatscrm"
+        plan_expiry=datetime.now(timezone.utc) + timedelta(days=365),
     )
     agent = User(
         name="John Agent", email="john@agent.com",
         password=get_password_hash("password"),
         role="agent", is_active=True, is_verified=True,
-        api_key="agent-api-key-whatscrm"
     )
     db.add_all([admin, user, agent])
     db.commit()

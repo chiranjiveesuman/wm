@@ -7,7 +7,7 @@ class Flow(Base):
     __tablename__ = "flows"
 
     id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
     name = Column(String(255), nullable=False)
     description = Column(Text, nullable=True)
     trigger = Column(String(50), default="message")  # message, keyword, button, webhook, schedule

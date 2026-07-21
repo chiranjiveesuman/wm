@@ -3,7 +3,11 @@ import { useAuthStore } from '@/store/auth';
 import { useRouter, usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 
-const publicPaths = ['/login', '/register', '/'];
+const publicPaths = [
+  '/login', '/register', '/',
+  '/forgot-password', '/reset-password', '/verify-email',
+  '/accept-invite', '/session-expired', '/unauthorized', '/forbidden',
+];
 
 export default function AuthGuard({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuthStore();

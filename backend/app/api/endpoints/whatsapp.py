@@ -1,12 +1,22 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel
+from typing import Optional
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.models.chat import Chat, Message
 from app.models.contact import Contact
 from app.models.user import User
-from datetime import datetime
+from datetime import datetime, timezone
 import httpx
 import json
+
+
+class SendMessageRequest(BaseModel):
+    phone_number_id: str
+    to: str
+    type: str = "text"
+    content: Optional[str] = None
+    access_token: str
 
 router = APIRouter(prefix="/api/whatsapp", tags=["WhatsApp"])
 
@@ -80,7 +90,7 @@ async def whatsapp_webhook(request: Request, db: Session = Depends(get_db)):
                     )
                     db.add(db_msg)
                     chat.is_unread = True
-                    chat.updated_at = datetime.utcnow()
+                    chat.updated_at = datetime.now(timezone.utc)
                     db.commit()
 
                     # Trigger flows
@@ -99,15 +109,12 @@ async def verify_webhook(request: Request):
     raise HTTPException(400, "Verification failed")
 
 @router.post("/send-message")
-async def send_whatsapp(data: dict, db: Session = Depends(get_db)):
-    phone_number_id = data.get("phone_number_id")
-    to = data.get("to")
-    message_type = data.get("type", "text")
-    content = data.get("content", "")
-    access_token = data.get("access_token")
-
-    if not all([phone_number_id, to, access_token]):
-        raise HTTPException(400, "Missing required fields")
+async def send_whatsapp(data: SendMessageRequest, db: Session = Depends(get_db)):
+    phone_number_id = data.phone_number_id
+    to = data.to
+    message_type = data.type
+    content = data.content or ""
+    access_token = data.access_token
 
     url = f"https://graph.facebook.com/v18.0/{phone_number_id}/messages"
 

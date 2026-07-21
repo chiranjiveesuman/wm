@@ -1,11 +1,7 @@
+from __future__ import annotations
 from pydantic import BaseModel, EmailStr
 from typing import Optional, Any
 from datetime import datetime
-
-class Token(BaseModel):
-    access_token: str
-    token_type: str = "bearer"
-    user: Optional[Any] = None
 
 class LoginRequest(BaseModel):
     email: EmailStr
@@ -28,12 +24,20 @@ class UserResponse(BaseModel):
     phone: Optional[str] = None
     plan_id: Optional[int] = None
     plan_expiry: Optional[datetime] = None
-    api_key: Optional[str] = None
     settings: Optional[dict] = None
+    tenant_id: Optional[int] = None
+    is_2fa_enabled: bool = False
     created_at: Optional[datetime] = None
 
     class Config:
         from_attributes = True
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: Optional[UserResponse] = None
+    requires_2fa: bool = False
+    temp_token: Optional[str] = None
 
 class UserUpdate(BaseModel):
     name: Optional[str] = None
@@ -187,6 +191,33 @@ class ChatResponse(BaseModel):
     channel: str
     contact: Optional[ContactResponse] = None
     last_message: Optional[MessageResponse] = None
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+class BroadcastCreate(BaseModel):
+    name: str
+    message_content: Optional[str] = None
+    template_id: Optional[int] = None
+    channel: str = "whatsapp"
+    recipient_type: str = "all"
+    recipient_list: Optional[list] = None
+    contact_list_id: Optional[int] = None
+    scheduled_at: Optional[datetime] = None
+    variables: Optional[dict] = None
+
+class BroadcastResponse(BroadcastCreate):
+    id: int
+    user_id: int
+    status: str
+    is_active: bool
+    sent_count: int
+    failed_count: int
+    delivered_count: int
+    read_count: int
+    total_recipients: int
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
 

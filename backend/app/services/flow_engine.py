@@ -3,22 +3,14 @@ from app.models.user import User
 from app.models.chat import Chat, Message
 from app.models.contact import Contact
 from app.models.flow import Flow
+import openai
+import google.generativeai as genai
+from app.services.whatsapp import send_whatsapp_message, send_whatsapp_message_sync
+from app.models.contact import Contact
+from app.core.config import settings
 import json
 import httpx
 import re
-
-NODE_TYPES = {
-    "send_message": "send_message",
-    "condition": "condition",
-    "request_api": "request_api",
-    "save_variable": "save_variable",
-    "google_sheet": "google_sheet",
-    "set_tag": "set_tag",
-    "reset_flow": "reset_flow",
-    "ai_response": "ai_response",
-    "phonebook": "phonebook",
-    "input": "input"
-}
 
 async def process_incoming_message(db: Session, user: User, chat: Chat, contact: Contact, message: Message):
     active_flows = db.query(Flow).filter(
@@ -92,7 +84,7 @@ async def execute_flow(db: Session, user: User, chat: Chat, contact: Contact,
                     resp = await client.post(url, json=body, headers=headers)
                 if var_name:
                     context[var_name] = resp.json()
-        except:
+        except Exception:
             pass
         next_id = get_next_node(node_id, edges)
         if next_id:
@@ -129,6 +121,92 @@ async def execute_flow(db: Session, user: User, chat: Chat, contact: Contact,
         if next_id:
             await execute_flow(db, user, chat, contact, message, flow, nodes, edges, next_id, context)
 
+    elif node_type == "save_variable":
+        var_name = node_data.get("variable", "")
+        var_source = node_data.get("source", "message.content")
+        if var_name:
+            if var_source == "message.content":
+                context[var_name] = message.content
+            elif var_source == "contact.name":
+                context[var_name] = contact.name
+            elif var_source == "contact.phone":
+                context[var_name] = contact.phone
+            elif var_source.startswith("context."):
+                key = var_source.split(".", 1)[1]
+                context[var_name] = context.get(key, "")
+            else:
+                context[var_name] = node_data.get("value", "")
+        next_id = get_next_node(node_id, edges)
+        if next_id:
+            await execute_flow(db, user, chat, contact, message, flow, nodes, edges, next_id, context)
+
+    elif node_type == "google_sheet":
+        sheet_url = node_data.get("sheet_url", "")
+        action = node_data.get("action", "append")
+        row_data = node_data.get("row_data", {})
+        var_name = node_data.get("save_variable", "")
+        if sheet_url and action in ("append", "lookup"):
+            resolved_row = {}
+            for key, val in (row_data or {}).items():
+                resolved_row[key] = replace_variables(str(val), context, contact, message)
+            try:
+                async with httpx.AsyncClient() as client:
+                    webhook_url = sheet_url.replace("/edit#gid=", "/values").replace("/edit", "/values")
+                    if action == "append":
+                        resp = await client.post(
+                            webhook_url,
+                            json={"values": [list(resolved_row.values())]},
+                            headers={"Content-Type": "application/json"}
+                        )
+                        if var_name:
+                            context[var_name] = resp.json()
+                    elif action == "lookup":
+                        query = node_data.get("query", "")
+                        resp = await client.get(
+                            webhook_url,
+                            params={"majorDimension": "ROWS"}
+                        )
+                        if var_name:
+                            context[var_name] = resp.json()
+            except Exception:
+                pass
+        next_id = get_next_node(node_id, edges)
+        if next_id:
+            await execute_flow(db, user, chat, contact, message, flow, nodes, edges, next_id, context)
+
+    elif node_type == "phonebook":
+        action = node_data.get("action", "lookup")
+        search_field = node_data.get("search_field", "phone")
+        search_value = node_data.get("search_value", "")
+        search_value = replace_variables(search_value, context, contact, message)
+        var_name = node_data.get("save_variable", "phonebook_result")
+        if action == "lookup" and search_value:
+            lookup_contact = db.query(Contact).filter(
+                Contact.user_id == user.id,
+                getattr(Contact, search_field, Contact.phone).like(f"%{search_value}%")
+            ).first()
+            if lookup_contact:
+                context[var_name] = {
+                    "id": lookup_contact.id,
+                    "name": lookup_contact.name,
+                    "phone": lookup_contact.phone,
+                    "email": lookup_contact.email,
+                    "tags": lookup_contact.tags,
+                }
+            else:
+                context[var_name] = None
+        next_id = get_next_node(node_id, edges)
+        if next_id:
+            await execute_flow(db, user, chat, contact, message, flow, nodes, edges, next_id, context)
+
+    elif node_type == "reset_flow":
+        context.clear()
+        nodes_list = flow.nodes or []
+        edges_list = flow.edges or []
+        start = next((n for n in nodes_list if n.get("type") == "trigger" or n.get("id") == "start"), None)
+        if start:
+            await execute_flow(db, user, chat, contact, message, flow, nodes_list, edges_list, start.get("id"), context)
+
 def get_next_node(current_id: str, edges: list) -> str:
     for edge in edges:
         if edge.get("source") == current_id:
@@ -157,32 +235,9 @@ def resolve_variable(variable: str, context: dict, message: Message):
         return context.get(key, "")
     return context.get(variable, "")
 
-async def send_whatsapp_message(user: User, to: str, text: str):
-    if not user.whatsapp_phone_number_id or not user.whatsapp_access_token:
-        return
-    url = f"https://graph.facebook.com/v18.0/{user.whatsapp_phone_number_id}/messages"
-    payload = {
-        "messaging_product": "whatsapp",
-        "recipient_type": "individual",
-        "to": to,
-        "type": "text",
-        "text": {"body": text}
-    }
-    headers = {
-        "Authorization": f"Bearer {user.whatsapp_access_token}",
-        "Content-Type": "application/json"
-    }
-    try:
-        async with httpx.AsyncClient() as client:
-            await client.post(url, json=payload, headers=headers)
-    except:
-        pass
-
 async def generate_ai_response(provider: str, model: str, prompt: str, user: User) -> str:
     try:
         if provider == "openai":
-            import openai
-            from app.core.config import settings
             if not settings.OPENAI_API_KEY:
                 return "AI response not configured"
             openai.api_key = settings.OPENAI_API_KEY
@@ -191,13 +246,11 @@ async def generate_ai_response(provider: str, model: str, prompt: str, user: Use
             )
             return resp.choices[0].message.content
         elif provider == "gemini":
-            import google.generativeai as genai
-            from app.core.config import settings
             if not settings.GEMINI_API_KEY:
                 return "AI response not configured"
             genai.configure(api_key=settings.GEMINI_API_KEY)
-            model = genai.GenerativeModel(model)
-            resp = await model.generate_content_async(prompt)
+            ai_model = genai.GenerativeModel(model)
+            resp = await ai_model.generate_content_async(prompt)
             return resp.text
     except:
         return None

@@ -1,4 +1,4 @@
-# WhatsCRM — Omnichannel CPaaS Platform
+# Omnichannel CPaaS Platform
 
 A multi-tenant, white-label Customer Communication Platform (CPaaS + CRM + Automation) that enables businesses, agencies, and resellers to communicate with customers across multiple messaging channels from a single platform.
 

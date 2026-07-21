@@ -65,6 +65,39 @@ services:
       - redis_data:/data
     restart: unless-stopped
 
+  celery_worker:
+    build:
+      context: .
+      dockerfile: docker/celery.Dockerfile
+    env_file:
+      - docker/.env.production
+    depends_on:
+      - redis
+      - backend
+    restart: unless-stopped
+
+  celery_beat:
+    build:
+      context: .
+      dockerfile: docker/celery-beat.Dockerfile
+    env_file:
+      - docker/.env.production
+    depends_on:
+      - redis
+      - backend
+    restart: unless-stopped
+
+  flower:
+    image: mher/flower:2.0
+    ports:
+      - "5555:5555"
+    environment:
+      - CELERY_BROKER_URL=redis://redis:6379/1
+      - FLOWER_PORT=5555
+    depends_on:
+      - redis
+    restart: unless-stopped
+
 volumes:
   mysql_data:
   redis_data:

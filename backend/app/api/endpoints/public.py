@@ -1,7 +1,16 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel, EmailStr
+from typing import Optional
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.models.setting import LandingPageContent, ContactMessage, SiteSetting
+
+
+class ContactSubmitRequest(BaseModel):
+    name: str
+    email: EmailStr
+    subject: Optional[str] = None
+    message: str
 
 router = APIRouter(prefix="/api", tags=["Public"])
 
@@ -23,12 +32,12 @@ def get_landing_page(db: Session = Depends(get_db)):
     }
 
 @router.post("/contact")
-def submit_contact(data: dict, db: Session = Depends(get_db)):
+def submit_contact(data: ContactSubmitRequest, db: Session = Depends(get_db)):
     msg = ContactMessage(
-        name=data.get("name", ""),
-        email=data.get("email", ""),
-        subject=data.get("subject", ""),
-        message=data.get("message", "")
+        name=data.name,
+        email=data.email,
+        subject=data.subject or "",
+        message=data.message,
     )
     db.add(msg)
     db.commit()

@@ -7,11 +7,11 @@ class Template(Base):
     __tablename__ = "templates"
 
     id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
     name = Column(String(255), nullable=False)
-    category = Column(String(100), default="marketing")  # marketing, utility, authentication
+    category = Column(String(100), default="marketing")
     language = Column(String(50), default="en")
-    header_type = Column(String(50), nullable=True)  # text, image, video, document
+    header_type = Column(String(50), nullable=True)
     header_content = Column(String(500), nullable=True)
     body_content = Column(Text, nullable=False)
     footer_content = Column(String(255), nullable=True)
@@ -29,9 +29,9 @@ class Campaign(Base):
     __tablename__ = "campaigns"
 
     id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
     name = Column(String(255), nullable=False)
-    template_id = Column(Integer, ForeignKey("templates.id"), nullable=True)
+    template_id = Column(Integer, ForeignKey("templates.id"), nullable=True, index=True)
     contact_list_id = Column(Integer, nullable=True)
     scheduled_at = Column(DateTime, nullable=True)
     status = Column(String(50), default="draft")  # draft, scheduled, sending, completed, failed

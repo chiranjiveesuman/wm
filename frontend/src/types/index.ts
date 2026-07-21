@@ -11,6 +11,8 @@ export interface User {
   plan_expiry?: string;
   api_key?: string;
   settings?: Record<string, any>;
+  tenant_id?: number | null;
+  is_2fa_enabled?: boolean;
   created_at?: string;
 }
 

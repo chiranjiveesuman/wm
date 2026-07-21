@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.pyo
+venv/
+venv_new/
+.env
+*.xlsx
+~$*.xlsx
+node_modules/
+.next/

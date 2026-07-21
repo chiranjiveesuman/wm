@@ -7,10 +7,9 @@ class Chat(Base):
     __tablename__ = "chats"
 
     id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
-    contact_id = Column(Integer, ForeignKey("contacts.id"), nullable=False)
-    agent_id = Column(Integer, ForeignKey("users.id"), nullable=True)
-    assignee_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    contact_id = Column(Integer, ForeignKey("contacts.id"), nullable=False, index=True)
+    agent_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
     status = Column(String(50), default="active")  # active, resolved, pending
     tags = Column(JSON, nullable=True, default=list)
     is_unread = Column(Boolean, default=True)
@@ -28,13 +27,13 @@ class Message(Base):
     __tablename__ = "messages"
 
     id = Column(Integer, primary_key=True, index=True)
-    chat_id = Column(Integer, ForeignKey("chats.id"), nullable=False)
+    chat_id = Column(Integer, ForeignKey("chats.id"), nullable=False, index=True)
     sender_type = Column(String(50), default="contact")  # contact, user, agent, system
     sender_id = Column(Integer, nullable=True)
     content = Column(Text, nullable=True)
     message_type = Column(String(50), default="text")  # text, image, audio, video, document, location, button, template
     media_url = Column(String(500), nullable=True)
-    message_metadata = Column("metadata", JSON, nullable=True)
+    message_metadata = Column("msg_metadata", JSON, nullable=True)
     meta_message_id = Column(String(255), nullable=True)
     is_read = Column(Boolean, default=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())

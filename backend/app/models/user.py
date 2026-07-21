@@ -3,6 +3,7 @@ from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from app.core.database import Base
 
+
 class User(Base):
     __tablename__ = "users"
 
@@ -23,10 +24,19 @@ class User(Base):
     whatsapp_access_token = Column(String(500), nullable=True)
     whatsapp_waba_id = Column(String(255), nullable=True)
     settings = Column(JSON, nullable=True, default=dict)
+    # Multi-tenancy
+    tenant_id = Column(Integer, ForeignKey("tenants.id"), nullable=True, index=True)
+    # 2FA (TOTP)
+    totp_secret = Column(String(64), nullable=True)
+    is_2fa_enabled = Column(Boolean, default=False, nullable=False)
+    # Invite acceptance
+    invite_token = Column(String(255), nullable=True, index=True)
+    invite_accepted_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
     plan = relationship("Plan", back_populates="users", lazy="joined")
+    tenant = relationship("Tenant", back_populates="users", lazy="joined")
     contacts = relationship("Contact", back_populates="user", cascade="all, delete-orphan")
     chats = relationship("Chat", back_populates="user", cascade="all, delete-orphan", foreign_keys="Chat.user_id")
     assigned_chats = relationship("Chat", back_populates="agent", cascade="all, delete-orphan", foreign_keys="Chat.agent_id")
@@ -34,3 +44,4 @@ class User(Base):
     campaigns = relationship("Campaign", back_populates="user", cascade="all, delete-orphan")
     orders = relationship("Order", back_populates="user", cascade="all, delete-orphan")
     webhooks = relationship("Webhook", back_populates="user", cascade="all, delete-orphan")
+    broadcasts = relationship("Broadcast", back_populates="user", cascade="all, delete-orphan")

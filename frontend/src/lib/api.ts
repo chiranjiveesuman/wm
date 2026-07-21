@@ -20,10 +20,22 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401 && typeof window !== 'undefined') {
+    if (typeof window === 'undefined') return Promise.reject(error);
+    const status = error.response?.status;
+    const path = window.location.pathname;
+    const isAuthPage = ['/login', '/register', '/forgot-password', '/reset-password',
+      '/verify-email', '/accept-invite', '/session-expired', '/unauthorized', '/forbidden']
+      .some((p) => path.startsWith(p));
+
+    if (status === 401 && !isAuthPage) {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
-      window.location.href = '/login';
+      window.location.href = '/session-expired';
+    } else if (status === 403 && !isAuthPage) {
+      // leave token; send to forbidden page
+      if (!path.startsWith('/forbidden')) {
+        window.location.href = '/forbidden';
+      }
     }
     return Promise.reject(error);
   }
@@ -38,6 +50,21 @@ export const authAPI = {
     api.post('/api/auth/register', data),
   getMe: () => api.get('/api/auth/me'),
   updateMe: (data: any) => api.put('/api/auth/me', data),
+  verify2faLogin: (temp_token: string, code: string) =>
+    api.post('/api/auth/2fa/verify-login', { temp_token, code }),
+  setup2fa: () => api.post('/api/auth/2fa/setup'),
+  enable2fa: (code: string) => api.post('/api/auth/2fa/enable', { code }),
+  disable2fa: (code: string) => api.post('/api/auth/2fa/disable', { code }),
+  twofaStatus: () => api.get('/api/auth/2fa/status'),
+  sendVerification: () => api.post('/api/auth/send-verification'),
+  verifyEmail: (token: string) => api.post('/api/auth/verify-email', { token }),
+  verifyOtp: (email: string, otp: string) => api.post('/api/auth/verify-otp', { email, otp }),
+  forgotPassword: (email: string) => api.post('/api/auth/forgot-password', { email }),
+  resetPassword: (token: string, password: string) =>
+    api.post('/api/auth/reset-password', { token, password }),
+  getInvite: (token: string) => api.get(`/api/auth/invite/${token}`),
+  acceptInvite: (token: string, password: string, name?: string) =>
+    api.post('/api/auth/accept-invite', { token, password, name }),
 };
 
 export const adminAPI = {
