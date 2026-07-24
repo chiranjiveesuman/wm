@@ -17,7 +17,7 @@ from app.api.endpoints import auth, admin, user, agent, whatsapp, public, paymen
 from datetime import datetime, timedelta, timezone
 from jose import jwt, JWTError
 
-app = FastAPI(title=settings.APP_NAME, version="1.0.0")
+app = FastAPI(title=settings.APP_NAME, version="1.0.0", docs_url="/api/docs", redoc_url="/api/redoc")
 
 app.add_middleware(
     CORSMiddleware,

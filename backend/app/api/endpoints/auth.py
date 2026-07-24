@@ -470,7 +470,7 @@ def revoke_session(session_id: int, current_user: User = Depends(get_current_use
     return {"message": "Session revoked"}
 
 
-@router.get("/login-history", response_model=list[LoginHistoryResponse])
+@router.get("/login-history")
 def login_history(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),

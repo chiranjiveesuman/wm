@@ -10,7 +10,7 @@ router = APIRouter(prefix="/api/uploads", tags=["Uploads"])
 def upload_file(file: UploadFile = File(...), current_user: User = Depends(get_current_user)):
     if not file.filename:
         raise HTTPException(400, "No file provided")
-    allowed = {"jpg", "jpeg", "png", "gif", "pdf", "doc", "docx", "xlsx", "csv", "mp3", "mp4", "ogg", "webp"}
+    allowed = {"jpg", "jpeg", "png", "gif", "pdf", "doc", "docx", "xlsx", "csv", "mp3", "mp4", "ogg", "webp", "txt"}
     ext = file.filename.rsplit(".", 1)[-1].lower() if "." in file.filename else ""
     if ext not in allowed:
         raise HTTPException(400, f"File type .{ext} not allowed")

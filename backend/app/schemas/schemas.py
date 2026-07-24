@@ -26,6 +26,7 @@ class UserResponse(BaseModel):
     plan_expiry: Optional[datetime] = None
     settings: Optional[dict] = None
     tenant_id: Optional[int] = None
+    department_id: Optional[int] = None
     is_2fa_enabled: bool = False
     created_at: Optional[datetime] = None
 
